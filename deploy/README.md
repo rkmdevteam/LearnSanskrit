@@ -17,6 +17,8 @@ handle /sanskrit* {
 The server has under 1 GB of RAM, so build on another machine and copy the output:
 
 ```bash
+nvm use   # Node 20 (.nvmrc): must match node:20-slim, better-sqlite3 is native
+npm rebuild better-sqlite3
 BASE_PATH=/sanskrit npm run build
 rm -rf /tmp/deploy && mkdir -p /tmp/deploy/app
 cp -r .next/standalone/. /tmp/deploy/app/
