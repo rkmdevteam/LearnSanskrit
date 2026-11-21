@@ -35,6 +35,7 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
   const [title, setTitle] = useState(story?.title ?? "");
   const [slug, setSlug] = useState(story?.slug ?? "");
   const [description, setDescription] = useState(story?.description ?? "");
+  const [level, setLevel] = useState(story?.level ?? 1);
   const [cover, setCover] = useState<string | null>(story?.cover ?? null);
   const [audio, setAudio] = useState<string | null>(story?.audio ?? null);
   const [visible, setVisible] = useState(story?.visible ?? false);
@@ -88,6 +89,7 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
       section,
       title,
       description,
+      level,
       cover: cover ?? "",
       audio,
       visible,
@@ -124,16 +126,29 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
       </datalist>
 
       <section className="grid gap-4 rounded-xl border border-[#eee5d6] bg-white p-5 md:grid-cols-2">
-        <label className="block">
-          <span className="text-sm font-medium">Section *</span>
-          <input
-            value={section}
-            onChange={(e) => setSection(e.target.value)}
-            list="sections"
-            placeholder="e.g. परिवारः (Family)"
-            className={input}
-          />
-        </label>
+        <div className="flex gap-3">
+          <label className="block flex-1">
+            <span className="text-sm font-medium">Section *</span>
+            <input
+              value={section}
+              onChange={(e) => setSection(e.target.value)}
+              list="sections"
+              placeholder="e.g. परिवारः (Family)"
+              className={input}
+            />
+          </label>
+          <label className="block w-20">
+            <span className="text-sm font-medium">Level</span>
+            <input
+              type="number"
+              min={1}
+              max={5}
+              value={level}
+              onChange={(e) => setLevel(Number(e.target.value))}
+              className={input}
+            />
+          </label>
+        </div>
         <label className="block">
           <span className="text-sm font-medium">Title *</span>
           <input

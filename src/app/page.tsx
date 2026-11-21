@@ -1,57 +1,72 @@
 import Link from "next/link";
+import BottomNav from "@/components/BottomNav";
+import Mascot from "@/components/Mascot";
+import ReadAgainRow from "@/components/ReadAgainRow";
+import SectionRow from "@/components/SectionRow";
+import StarPill from "@/components/StarPill";
 import { asset } from "@/lib/paths";
 import { listStories, type StorySummary } from "@/lib/stories";
 
 export const dynamic = "force-dynamic";
 
 export default function Home() {
+  const stories = listStories({ visibleOnly: true });
   const bySection = new Map<string, StorySummary[]>();
-  for (const story of listStories({ visibleOnly: true })) {
-    bySection.set(story.section, [...(bySection.get(story.section) ?? []), story]);
+  for (const story of stories) {
+    bySection.set(story.section, [
+      ...(bySection.get(story.section) ?? []),
+      story,
+    ]);
   }
+  const hero = stories[0];
 
   return (
-    <main className="mx-auto max-w-4xl px-5 py-10">
-      <h1 className="text-3xl font-bold" lang="sa">
-        संस्कृतम् पठामः
-      </h1>
-      <p className="mt-1 text-[#777]">Learn Sanskrit through read-along stories</p>
+    <div className="home">
+      <header className="home-header">
+        <div className="home-header-inner">
+          <h1 className="home-title" lang="sa">
+            संस्कृतम् पठामः
+          </h1>
+          <div className="home-header-right">
+            <StarPill />
+            <span className="avatar" aria-hidden>
+              🙇
+            </span>
+          </div>
+        </div>
+      </header>
 
-      {Array.from(bySection).map(([section, stories]) => (
-        <section key={section} className="mt-10">
-          <h2 className="mb-4 text-xl font-semibold text-[#b8601d]">{section}</h2>
-          <ul className="grid gap-6 sm:grid-cols-2">
-            {stories.map((story) => (
-              <li key={story.id}>
-                <Link
-                  href={`/stories/${story.slug}`}
-                  className="block overflow-hidden rounded-[20px] border border-[#eee5d6] bg-white transition hover:shadow-md"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={asset(story.cover)}
-                    alt={story.title}
-                    className="aspect-[5/4] w-full bg-[#f3e8d6] object-cover"
-                  />
-                  <div className="p-4">
-                    <h3 className="text-xl font-semibold" lang="sa">
-                      {story.title}
-                    </h3>
-                    {story.description && (
-                      <p className="mt-1 text-sm text-[#888]">{story.description}</p>
-                    )}
-                    <p className="mt-2 text-sm text-[#e58b43]">
-                      {story.pageCount} pages{story.audio ? " · 🔊 audio" : ""}
-                    </p>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      <main className="home-main">
+        {hero && (
+          <Link href={`/stories/${hero.slug}`} className="hero-card">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={asset(hero.cover)} alt={hero.title} />
+            <span className="level-badge">{hero.level}</span>
+            <span className="hero-card-title" lang="sa">
+              {hero.title}
+            </span>
+          </Link>
+        )}
 
-      {!bySection.size && <p className="mt-10 text-[#888]">Stories are coming soon.</p>}
-    </main>
+        <div id="sections">
+          {Array.from(bySection).map(([section, sectionStories]) => (
+            <SectionRow
+              key={section}
+              title={section}
+              stories={sectionStories}
+            />
+          ))}
+        </div>
+
+        <ReadAgainRow stories={stories} />
+
+        {!stories.length && (
+          <p className="mt-10 text-[#888]">Stories are coming soon.</p>
+        )}
+      </main>
+
+      <Mascot />
+      <BottomNav />
+    </div>
   );
 }

@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS stories (
   description TEXT NOT NULL DEFAULT '',
   cover TEXT NOT NULL,
   audio TEXT,
+  level INTEGER NOT NULL DEFAULT 1,
   visible INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -40,6 +41,7 @@ type SeedStory = {
   description?: string;
   cover: string;
   audio?: string;
+  level?: number;
   pages: {
     image: string;
     sanskrit: string;
@@ -52,8 +54,8 @@ type SeedStory = {
 function seed(db: Database.Database) {
   if (!fs.existsSync(SEED_DIR)) return;
   const insertStory = db.prepare(
-    `INSERT INTO stories (slug, section, title, description, cover, audio, visible)
-     VALUES (?, ?, ?, ?, ?, ?, 1)`,
+    `INSERT INTO stories (slug, section, title, description, cover, audio, level, visible)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
   );
   const insertPage = db.prepare(
     `INSERT INTO pages (story_id, position, image, sanskrit, translation, audio_start, audio_end)
@@ -71,6 +73,7 @@ function seed(db: Database.Database) {
       s.description ?? "",
       s.cover,
       s.audio ?? null,
+      s.level ?? 1,
     );
     s.pages.forEach((p, i) =>
       insertPage.run(
@@ -92,6 +95,12 @@ function open(): Database.Database {
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   db.exec(SCHEMA);
+  const cols = db.prepare("PRAGMA table_info(stories)").all() as {
+    name: string;
+  }[];
+  if (!cols.some((c) => c.name === "level")) {
+    db.exec("ALTER TABLE stories ADD COLUMN level INTEGER NOT NULL DEFAULT 1");
+  }
   const { n } = db.prepare("SELECT COUNT(*) AS n FROM stories").get() as {
     n: number;
   };

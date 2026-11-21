@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import Mascot from "@/components/Mascot";
+import StarPill from "@/components/StarPill";
 import { asset } from "@/lib/paths";
+import { markPageRead, markStoryFinished } from "@/lib/progress";
 import type { Story } from "@/lib/stories";
 import { useSegmentPlayer } from "@/lib/useSegmentPlayer";
 
@@ -13,9 +16,15 @@ export default function StoryReader({ story }: { story: Story }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const { play, stop, playingKey } = useSegmentPlayer(audioRef);
   const [current, setCurrent] = useState(0);
+  const [activeWord, setActiveWord] = useState(-1);
   const total = story.pages.length;
 
   useEffect(() => stop(), [current, stop]);
+
+  useEffect(() => {
+    markPageRead(story.slug, current);
+    if (current === total - 1) markStoryFinished(story.slug);
+  }, [current, story.slug, total]);
 
   const goToPage = useCallback(
     (index: number) => {
@@ -27,6 +36,29 @@ export default function StoryReader({ story }: { story: Story }) {
     },
     [total],
   );
+
+  // Highlight the word being spoken: position within the audio segment is
+  // interpolated across the page's words (no word-level timestamps exist).
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const update = () => {
+      const page =
+        typeof playingKey === "number" ? story.pages[playingKey] : undefined;
+      if (page?.audioStart == null || page.audioEnd == null) {
+        setActiveWord(-1);
+        return;
+      }
+      const words = page.sanskrit.trim().split(/\s+/).length;
+      const t =
+        (audio.currentTime - page.audioStart) /
+        (page.audioEnd - page.audioStart);
+      setActiveWord(Math.max(0, Math.min(words - 1, Math.floor(t * words))));
+    };
+    update();
+    audio.addEventListener("timeupdate", update);
+    return () => audio.removeEventListener("timeupdate", update);
+  }, [playingKey, story.pages]);
 
   useEffect(() => {
     const root = storyRef.current;
@@ -84,6 +116,12 @@ export default function StoryReader({ story }: { story: Story }) {
     };
   }, [goToPage, total]);
 
+  const currentPage = story.pages[current];
+  const canPlay =
+    !!story.audio &&
+    currentPage?.audioStart != null &&
+    currentPage?.audioEnd != null;
+
   return (
     <div className="reader">
       <header className="reader-header">
@@ -91,10 +129,13 @@ export default function StoryReader({ story }: { story: Story }) {
           <Link href="/" className="reader-back" aria-label="All stories">
             ←
           </Link>
-          <strong>{story.title}</strong>
-          <span>
-            {current + 1} / {total}
-          </span>
+          <strong lang="sa">{story.title}</strong>
+          <div className="reader-top-right">
+            <StarPill />
+            <span className="avatar" aria-hidden>
+              🙇
+            </span>
+          </div>
         </div>
         <div className="reader-track">
           <div
@@ -122,27 +163,26 @@ export default function StoryReader({ story }: { story: Story }) {
               <img src={asset(page.image)} alt={page.translation} />
             </div>
             <h1 className="reader-sanskrit" lang="sa">
-              {page.sanskrit}
+              {page.sanskrit
+                .trim()
+                .split(/\s+/)
+                .map((word, wi) => (
+                  <Fragment key={wi}>
+                    <span
+                      className={
+                        playingKey === i && wi === activeWord
+                          ? "word word-active"
+                          : "word"
+                      }
+                    >
+                      {word}
+                    </span>{" "}
+                  </Fragment>
+                ))}
             </h1>
             {page.translation && (
               <p className="reader-english">{page.translation}</p>
             )}
-            {story.audio &&
-              page.audioStart !== null &&
-              page.audioEnd !== null && (
-                <button
-                  type="button"
-                  className="reader-listen"
-                  aria-label={playingKey === i ? "Stop audio" : "Listen"}
-                  onClick={() =>
-                    playingKey === i
-                      ? stop()
-                      : play(page.audioStart!, page.audioEnd!, i)
-                  }
-                >
-                  {playingKey === i ? "■ Stop" : "🔊 Listen"}
-                </button>
-              )}
             <p className="reader-hint">
               {i === total - 1
                 ? "You finished the story! ⭐"
@@ -151,6 +191,22 @@ export default function StoryReader({ story }: { story: Story }) {
           </section>
         ))}
       </main>
+
+      {canPlay && (
+        <button
+          type="button"
+          className="play-fab"
+          aria-label={playingKey === current ? "Stop audio" : "Listen"}
+          onClick={() =>
+            playingKey === current
+              ? stop()
+              : play(currentPage.audioStart!, currentPage.audioEnd!, current)
+          }
+        >
+          {playingKey === current ? "■" : "▶"}
+        </button>
+      )}
+      <Mascot />
     </div>
   );
 }

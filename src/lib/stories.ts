@@ -16,6 +16,7 @@ export type StorySummary = {
   description: string;
   cover: string;
   audio: string | null;
+  level: number;
   visible: boolean;
   pageCount: number;
   updatedAt: string;
@@ -30,6 +31,7 @@ export type StoryInput = {
   description: string;
   cover: string;
   audio: string | null;
+  level: number;
   visible: boolean;
   pages: StoryPage[];
 };
@@ -38,7 +40,7 @@ type StoryRow = Omit<StorySummary, "visible"> & { visible: number };
 
 const SUMMARY_SQL = `
   SELECT s.id, s.slug, s.section, s.title, s.description, s.cover, s.audio,
-         s.visible, s.updated_at AS updatedAt,
+         s.level, s.visible, s.updated_at AS updatedAt,
          (SELECT COUNT(*) FROM pages p WHERE p.story_id = s.id) AS pageCount
   FROM stories s`;
 
@@ -105,6 +107,12 @@ export function validateStory(input: StoryInput): string | null {
   if (!input.section?.trim()) return "Section is required";
   if (!input.title?.trim()) return "Title is required";
   if (!input.cover) return "Cover image is required";
+  if (
+    input.level != null &&
+    (!Number.isInteger(input.level) || input.level < 1 || input.level > 10)
+  ) {
+    return "Level must be a whole number between 1 and 10";
+  }
   if (input.slug && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(input.slug)) {
     return "URL name may only use a-z, 0-9 and dashes";
   }
@@ -166,8 +174,8 @@ export function createStory(input: StoryInput): number {
   return db.transaction(() => {
     const { lastInsertRowid } = db
       .prepare(
-        `INSERT INTO stories (slug, section, title, description, cover, audio, visible)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO stories (slug, section, title, description, cover, audio, level, visible)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         `tmp-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -176,6 +184,7 @@ export function createStory(input: StoryInput): number {
         input.description?.trim() ?? "",
         input.cover,
         input.audio,
+        input.level ?? 1,
         input.visible ? 1 : 0,
       );
     const id = Number(lastInsertRowid);
@@ -192,7 +201,7 @@ export function updateStory(id: number, input: StoryInput): void {
     const slug = uniqueSlug(input.slug || slugify(input.title) || `story-${id}`, id);
     db.prepare(
       `UPDATE stories SET slug = ?, section = ?, title = ?, description = ?, cover = ?,
-         audio = ?, visible = ?, updated_at = datetime('now') WHERE id = ?`,
+         audio = ?, level = ?, visible = ?, updated_at = datetime('now') WHERE id = ?`,
     ).run(
       slug,
       input.section.trim(),
@@ -200,6 +209,7 @@ export function updateStory(id: number, input: StoryInput): void {
       input.description?.trim() ?? "",
       input.cover,
       input.audio,
+      input.level ?? 1,
       input.visible ? 1 : 0,
       id,
     );
