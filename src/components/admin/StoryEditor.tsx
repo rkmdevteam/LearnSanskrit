@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import BulkImageUpload from "@/components/admin/BulkImageUpload";
 import FileUpload from "@/components/admin/FileUpload";
 import { asset } from "@/lib/paths";
 import type { Story, StoryInput, StoryPage } from "@/lib/stories";
@@ -18,6 +19,9 @@ const blankPage = (): EditablePage => ({
   audioStart: null,
   audioEnd: null,
 });
+
+const isBlank = (p: EditablePage) =>
+  !p.image && !p.sanskrit.trim() && !p.translation.trim() && p.audioStart === null && p.audioEnd === null;
 
 const round = (n: number) => Math.round(n * 10) / 10;
 const input = "w-full rounded-lg border border-[#ddd] bg-white px-3 py-2";
@@ -43,13 +47,30 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
   const updatePage = (key: number, patch: Partial<EditablePage>) =>
     setPages((ps) => ps.map((p) => (p.key === key ? { ...p, ...patch } : p)));
 
-  const move = (index: number, delta: number) =>
+  const moveTo = (from: number, to: number) =>
     setPages((ps) => {
       const next = [...ps];
-      const [item] = next.splice(index, 1);
-      next.splice(index + delta, 0, item);
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
       return next;
     });
+  const move = (index: number, delta: number) => moveTo(index, index + delta);
+
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+  const endDrag = () => {
+    setDragFrom(null);
+    setDragOver(null);
+  };
+
+  const addImagePages = (images: string[]) => {
+    if (!images.length) return;
+    setPages((ps) => [
+      ...ps.filter((p) => !isBlank(p)),
+      ...images.map((image) => ({ ...blankPage(), image })),
+    ]);
+    setCover((c) => c ?? images[0]);
+  };
 
   const mark = (key: number, field: "audioStart" | "audioEnd") => {
     const t = audioRef.current?.currentTime;
@@ -161,11 +182,49 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Pages ({pages.length})</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold">Pages ({pages.length})</h2>
+          {pages.length > 1 && <span className="text-xs text-[#888]">Drag ⠿ or use Move up / Move down to reorder.</span>}
+        </div>
+        <BulkImageUpload onUploaded={addImagePages} />
         {pages.map((p, i) => (
-          <div key={p.key} className="grid gap-4 rounded-xl border border-[#eee5d6] bg-white p-5 md:grid-cols-[180px_1fr]">
+          <div
+            key={p.key}
+            data-page-card
+            onDragOver={(e) => {
+              if (dragFrom === null) return;
+              e.preventDefault();
+              setDragOver(i);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (dragFrom !== null && dragFrom !== i) moveTo(dragFrom, i);
+              endDrag();
+            }}
+            className={`grid gap-4 rounded-xl border bg-white p-5 md:grid-cols-[180px_1fr] ${
+              dragOver === i && dragFrom !== i ? "border-[#e58b43] ring-2 ring-[#e58b43]/40" : "border-[#eee5d6]"
+            } ${dragFrom === i ? "opacity-50" : ""}`}
+          >
             <div className="space-y-2">
-              <div className="text-sm font-semibold">Page {i + 1}</div>
+              <div className="flex items-center gap-2">
+                <span
+                  draggable
+                  onDragStart={(e) => {
+                    setDragFrom(i);
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", String(i));
+                    const card = e.currentTarget.closest("[data-page-card]");
+                    if (card) e.dataTransfer.setDragImage(card, 20, 20);
+                  }}
+                  onDragEnd={endDrag}
+                  title="Drag to reorder"
+                  aria-label={`Drag page ${i + 1} to reorder`}
+                  className="cursor-grab select-none rounded px-1 text-lg leading-none text-[#999] hover:bg-[#f5efe6] active:cursor-grabbing"
+                >
+                  ⠿
+                </span>
+                <span className="text-sm font-semibold">Page {i + 1}</span>
+              </div>
               <FileUpload kind="image" label="Image *" value={p.image} onChange={(image) => updatePage(p.key, { image })} />
             </div>
             <div className="space-y-3">

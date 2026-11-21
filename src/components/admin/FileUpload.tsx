@@ -10,10 +10,20 @@ type Props = {
   label: string;
 };
 
-const ACCEPT = {
+export const ACCEPT = {
   image: "image/jpeg,image/png,image/webp",
   audio: "audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/wav",
 };
+
+export async function uploadFile(file: File, kind: "image" | "audio"): Promise<string> {
+  const body = new FormData();
+  body.append("file", file);
+  body.append("kind", kind);
+  const res = await fetch(asset("/api/admin/upload"), { method: "POST", body });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? "Upload failed");
+  return data.path;
+}
 
 export default function FileUpload({ kind, value, onChange, label }: Props) {
   const [busy, setBusy] = useState(false);
@@ -22,14 +32,8 @@ export default function FileUpload({ kind, value, onChange, label }: Props) {
   async function upload(file: File) {
     setBusy(true);
     setError(null);
-    const body = new FormData();
-    body.append("file", file);
-    body.append("kind", kind);
     try {
-      const res = await fetch(asset("/api/admin/upload"), { method: "POST", body });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Upload failed");
-      onChange(data.path);
+      onChange(await uploadFile(file, kind));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
     } finally {
