@@ -8,8 +8,11 @@ services:
       NODE_ENV: production
       HOSTNAME: 0.0.0.0
       PORT: "3000"
+      DATA_DIR: /data
+    env_file: .env
     volumes:
       - ./app:/app:ro
+      - ./data:/data
     restart: unless-stopped
     mem_limit: 256m
     networks:

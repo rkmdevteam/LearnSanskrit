@@ -4,13 +4,18 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { asset } from "@/lib/paths";
 import type { Story } from "@/lib/stories";
+import { useSegmentPlayer } from "@/lib/useSegmentPlayer";
 
 export default function StoryReader({ story }: { story: Story }) {
   const storyRef = useRef<HTMLElement>(null);
   const pageRefs = useRef<(HTMLElement | null)[]>([]);
   const currentRef = useRef(0);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const { play, stop, playingKey } = useSegmentPlayer(audioRef);
   const [current, setCurrent] = useState(0);
   const total = story.pages.length;
+
+  useEffect(() => stop(), [current, stop]);
 
   const goToPage = useCallback(
     (index: number) => {
@@ -99,6 +104,10 @@ export default function StoryReader({ story }: { story: Story }) {
         </div>
       </header>
 
+      {story.audio && (
+        <audio ref={audioRef} src={asset(story.audio)} preload="auto" />
+      )}
+
       <main className="reader-story" ref={storyRef}>
         {story.pages.map((page, i) => (
           <section
@@ -110,12 +119,30 @@ export default function StoryReader({ story }: { story: Story }) {
           >
             <div className="reader-illustration">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={asset(page.image)} alt={page.alt} />
+              <img src={asset(page.image)} alt={page.translation} />
             </div>
             <h1 className="reader-sanskrit" lang="sa">
               {page.sanskrit}
             </h1>
-            <p className="reader-english">{page.english}</p>
+            {page.translation && (
+              <p className="reader-english">{page.translation}</p>
+            )}
+            {story.audio &&
+              page.audioStart !== null &&
+              page.audioEnd !== null && (
+                <button
+                  type="button"
+                  className="reader-listen"
+                  aria-label={playingKey === i ? "Stop audio" : "Listen"}
+                  onClick={() =>
+                    playingKey === i
+                      ? stop()
+                      : play(page.audioStart!, page.audioEnd!, i)
+                  }
+                >
+                  {playingKey === i ? "■ Stop" : "🔊 Listen"}
+                </button>
+              )}
             <p className="reader-hint">
               {i === total - 1
                 ? "You finished the story! ⭐"

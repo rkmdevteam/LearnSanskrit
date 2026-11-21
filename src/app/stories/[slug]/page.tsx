@@ -1,21 +1,29 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import StoryReader from "@/components/StoryReader";
-import { getAllStories, getStory } from "@/lib/stories";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
+import { getStoryBySlug } from "@/lib/stories";
+
+export const dynamic = "force-dynamic";
 
 type Props = { params: { slug: string } };
 
-export function generateStaticParams() {
-  return getAllStories().map((story) => ({ slug: story.slug }));
+async function findStory(slug: string) {
+  const story = getStoryBySlug(slug);
+  if (!story) return undefined;
+  if (story.visible) return story;
+  const isAdmin = await verifySessionToken(cookies().get(SESSION_COOKIE)?.value);
+  return isAdmin ? story : undefined;
 }
 
-export function generateMetadata({ params }: Props): Metadata {
-  const story = getStory(params.slug);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const story = await findStory(params.slug);
   return { title: story ? `${story.title} | Read Along` : "Story not found" };
 }
 
-export default function StoryPage({ params }: Props) {
-  const story = getStory(params.slug);
+export default async function StoryPage({ params }: Props) {
+  const story = await findStory(params.slug);
   if (!story) notFound();
   return <StoryReader story={story} />;
 }

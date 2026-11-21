@@ -8,7 +8,7 @@ Requires Node.js 20+.
 
 ```bash
 npm install
-npm run dev      # http://localhost:3000
+ADMIN_USERNAME=admin ADMIN_PASSWORD=secret npm run dev   # http://localhost:3000, admin at /admin
 npm run lint
 npm run build && npm start
 ```
@@ -17,9 +17,12 @@ npm run build && npm start
 
 | Path | Purpose |
 | --- | --- |
-| `src/content/stories/*.json` | One file per story (the file name is the story slug) |
+| `src/lib/db.ts` | SQLite database (`$DATA_DIR/learnsanskrit.db`, default `./data`); seeds `src/content/stories/*.json` into an empty database |
+| `src/lib/stories.ts` | Story queries and validation |
+| `src/app/admin/` | Admin login, dashboard and story editor (protected by `src/middleware.ts`) |
+| `src/app/api/admin/` | Upload and story create/update/delete APIs |
+| `src/app/media/` | Serves uploaded files from `$DATA_DIR/uploads` |
 | `public/stories/<slug>/` | Images (and later audio) for each story |
-| `src/lib/stories.ts` | Loads and validates story files |
 | `src/components/StoryReader.tsx` | Full-screen scroll-snap reader (progress bar, counter, keyboard navigation) |
 | `src/app/page.tsx` | Home page listing all stories |
 | `src/app/stories/[slug]/page.tsx` | Reader page for one story |
@@ -27,28 +30,7 @@ npm run build && npm start
 
 ## Add a story
 
-1. Put the images in `public/stories/<slug>/`.
-2. Create `src/content/stories/<slug>.json`:
-
-```json
-{
-  "slug": "<slug>",
-  "title": "मम परिवारः",
-  "titleEnglish": "My Family",
-  "description": "Optional short description",
-  "cover": "/stories/<slug>/cover.jpg",
-  "pages": [
-    {
-      "image": "/stories/<slug>/page1.jpg",
-      "alt": "Image description",
-      "sanskrit": "एषः मम परिवारः अस्ति।",
-      "english": "This is my family."
-    }
-  ]
-}
-```
-
-The story appears on the home page and at `/stories/<slug>`. The build fails with a clear message if a required field is missing.
+Log in at `/admin` and click **New story**: section, title, short description, cover image, one audio file for the whole story, and pages (image, Sanskrit text, translation, audio start/end seconds). Each page's 🔊 button plays only its part of the audio.
 
 ## Deploy
 
