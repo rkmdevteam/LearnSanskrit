@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { asset } from "@/lib/paths";
 import { getAllStories } from "@/lib/stories";
 
 export default function Home() {
@@ -20,7 +21,7 @@ export default function Home() {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={story.cover}
+                src={asset(story.cover)}
                 alt={story.titleEnglish}
                 className="aspect-[5/4] w-full bg-[#f3e8d6] object-cover"
               />

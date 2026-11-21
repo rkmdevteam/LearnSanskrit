@@ -49,3 +49,7 @@ npm run build && npm start
 ```
 
 The story appears on the home page and at `/stories/<slug>`. The build fails with a clear message if a required field is missing.
+
+## Deploy
+
+See [`deploy/README.md`](deploy/README.md). Set `BASE_PATH` (e.g. `/sanskrit`) at build time to serve the app under a sub-path.

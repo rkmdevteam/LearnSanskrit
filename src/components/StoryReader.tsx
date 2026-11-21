@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { asset } from "@/lib/paths";
 import type { Story } from "@/lib/stories";
 
 export default function StoryReader({ story }: { story: Story }) {
@@ -109,7 +110,7 @@ export default function StoryReader({ story }: { story: Story }) {
           >
             <div className="reader-illustration">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={page.image} alt={page.alt} />
+              <img src={asset(page.image)} alt={page.alt} />
             </div>
             <h1 className="reader-sanskrit" lang="sa">
               {page.sanskrit}
