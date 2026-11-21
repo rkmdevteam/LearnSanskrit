@@ -1,0 +1,444 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffaf0">
+
+<title>मम परिवारः | Read Along</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    --header-height: 58px;
+}
+
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #fffaf0;
+    color: #292929;
+    font-family: "Noto Sans Devanagari",
+                 "Nirmala UI", sans-serif;
+}
+
+/* TOP HEADER */
+
+header {
+    height: var(--header-height);
+    padding: 9px 18px 7px;
+    background: #fffaf0;
+    border-bottom: 1px solid #eee5d6;
+    position: relative;
+    z-index: 5;
+}
+
+.top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 20px;
+    font-size: 14px;
+}
+
+.track {
+    height: 4px;
+    margin-top: 8px;
+    background: #eadfce;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+#progress {
+    height: 100%;
+    width: 20%;
+    background: #e58b43;
+    transition: width .25s ease;
+}
+
+/* STORY SCROLLER */
+
+.story {
+    width: 100%;
+    height: calc(100dvh - var(--header-height));
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    padding: 0 18px;
+
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+    overscroll-behavior-y: contain;
+
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+
+.story::-webkit-scrollbar {
+    display: none;
+}
+
+/* INDIVIDUAL STORY PAGE */
+
+.page {
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    padding: 14px 0;
+}
+
+/* IMAGE */
+
+.illustration {
+    width: 100%;
+    max-width: 560px;
+    max-height: 52dvh;
+
+    aspect-ratio: 5 / 4;
+
+    border-radius: 20px;
+    overflow: hidden;
+    background: #f3e8d6;
+
+    flex: 0 1 auto;
+}
+
+.illustration img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* TEXT */
+
+.sanskrit {
+    font-size: clamp(23px, 5vw, 34px);
+    line-height: 1.6;
+    text-align: center;
+
+    margin: 18px 0 5px;
+    flex-shrink: 0;
+}
+
+.english {
+    text-align: center;
+    color: #777;
+    font-size: clamp(15px, 3vw, 19px);
+    margin: 0;
+}
+
+.hint {
+    text-align: center;
+    color: #aaa;
+    font-size: 13px;
+    margin-top: 20px;
+}
+
+/* SMALL SCREENS */
+
+@media (max-height: 600px) {
+    .illustration {
+        max-height: 42dvh;
+    }
+
+    .sanskrit {
+        margin-top: 10px;
+    }
+
+    .hint {
+        margin-top: 8px;
+    }
+}
+
+@media (min-width: 700px) {
+    .story {
+        padding-left: 28px;
+        padding-right: 28px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="top">
+        <strong>मम परिवारः</strong>
+        <span id="counter">1 / 5</span>
+    </div>
+
+    <div class="track">
+        <div id="progress"></div>
+    </div>
+</header>
+
+<main class="story" id="story">
+
+    <!-- PAGE 1: FAMILY -->
+
+    <section class="page">
+
+        <div class="illustration">
+            <img
+                src="Family_portrait_inside_cozy_home_b05418a4.jpg"
+                alt="The family together at home">
+        </div>
+
+        <h1 class="sanskrit">
+            एषः मम परिवारः अस्ति।
+        </h1>
+
+        <p class="english">
+            This is my family.
+        </p>
+
+        <p class="hint">↓ Scroll to continue</p>
+
+    </section>
+
+
+    <!-- PAGE 2: FATHER -->
+
+    <section class="page">
+
+        <div class="illustration">
+            <img
+                src="Man_smiling_indoors_22759ca1.jpg"
+                alt="Father smiling">
+        </div>
+
+        <h1 class="sanskrit">
+            एषः मम पिता अस्ति।
+        </h1>
+
+        <p class="english">
+            This is my father.
+        </p>
+
+        <p class="hint">↓ Scroll to continue</p>
+
+    </section>
+
+
+    <!-- PAGE 3: MOTHER -->
+
+    <section class="page">
+
+        <div class="illustration">
+            <img
+                src="Woman_smiling_in_kitchen_8e670cef.jpg"
+                alt="Mother smiling">
+        </div>
+
+        <h1 class="sanskrit">
+            एषा मम माता अस्ति।
+        </h1>
+
+        <p class="english">
+            This is my mother.
+        </p>
+
+        <p class="hint">↓ Scroll to continue</p>
+
+    </section>
+
+
+    <!-- PAGE 4: CHILD INTRODUCES HIMSELF -->
+
+    <section class="page">
+
+        <div class="illustration">
+            <img
+                src="Boy_pointing_to_himself_82abc732.jpg"
+                alt="A child pointing to himself">
+        </div>
+
+        <h1 class="sanskrit">
+            अहम् बालकः अस्मि।
+        </h1>
+
+        <p class="english">
+            I am a boy.
+        </p>
+
+        <p class="hint">↓ Scroll to continue</p>
+
+    </section>
+
+
+    <!-- PAGE 5: BROTHER -->
+
+    <section class="page">
+
+        <div class="illustration">
+            <img
+                src="Boy_waving_in_room_5aa231c9.jpg"
+                alt="A young boy waving">
+        </div>
+
+        <h1 class="sanskrit">
+            एषः मम भ्राता अस्ति।
+        </h1>
+
+        <p class="english">
+            This is my brother.
+        </p>
+
+        <p class="hint">
+            You finished the story! ⭐
+        </p>
+
+    </section>
+
+</main>
+
+
+<script>
+
+const story = document.getElementById("story");
+
+const pages = [
+    ...document.querySelectorAll(".page")
+];
+
+const counter = document.getElementById("counter");
+const progress = document.getElementById("progress");
+
+let currentPage = 0;
+let scrollTimer;
+
+
+/* GO TO A PARTICULAR PAGE */
+
+function goToPage(index) {
+
+    index = Math.max(
+        0,
+        Math.min(index, pages.length - 1)
+    );
+
+    pages[index].scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+
+/* UPDATE READING PROGRESS */
+
+function updateProgress(index) {
+
+    currentPage = index;
+
+    counter.textContent =
+        `${index + 1} / ${pages.length}`;
+
+    progress.style.width =
+        `${((index + 1) / pages.length) * 100}%`;
+}
+
+
+/* DETECT THE VISIBLE PAGE */
+
+const observer = new IntersectionObserver(entries => {
+
+    entries.forEach(entry => {
+
+        if (entry.isIntersecting) {
+
+            const index = pages.indexOf(entry.target);
+
+            updateProgress(index);
+        }
+
+    });
+
+}, {
+    root: story,
+    threshold: 0.6
+});
+
+pages.forEach(page => observer.observe(page));
+
+
+/* KEYBOARD NAVIGATION */
+
+document.addEventListener("keydown", event => {
+
+    if (
+        event.key === "ArrowDown" ||
+        event.key === "PageDown"
+    ) {
+        event.preventDefault();
+        goToPage(currentPage + 1);
+    }
+
+    if (
+        event.key === "ArrowUp" ||
+        event.key === "PageUp"
+    ) {
+        event.preventDefault();
+        goToPage(currentPage - 1);
+    }
+
+    if (event.key === "Home") {
+        event.preventDefault();
+        goToPage(0);
+    }
+
+    if (event.key === "End") {
+        event.preventDefault();
+        goToPage(pages.length - 1);
+    }
+
+});
+
+
+/* ALIGN TO NEAREST PAGE AFTER SCROLLING */
+
+story.addEventListener("scroll", () => {
+
+    clearTimeout(scrollTimer);
+
+    scrollTimer = setTimeout(() => {
+
+        const pageHeight = story.clientHeight;
+
+        const nearestPage = Math.round(
+            story.scrollTop / pageHeight
+        );
+
+        goToPage(nearestPage);
+
+    }, 150);
+
+}, {
+    passive: true
+});
+
+
+/* START AT FIRST PAGE */
+
+updateProgress(0);
+
+</script>
+
+</body>
+</html>
