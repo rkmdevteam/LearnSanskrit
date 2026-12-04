@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_Devanagari } from "next/font/google";
+import PwaRegister from "@/components/PwaRegister";
+import { asset } from "@/lib/paths";
 import "./globals.css";
 
 const devanagari = Noto_Sans_Devanagari({
@@ -11,6 +13,15 @@ const devanagari = Noto_Sans_Devanagari({
 export const metadata: Metadata = {
   title: "Learn Sanskrit",
   description: "Learn Sanskrit through read-along stories",
+  manifest: asset("/manifest.webmanifest"),
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "संस्कृतम्",
+  },
+  icons: {
+    apple: asset("/icons/apple-touch-icon.png"),
+  },
 };
 
 export const viewport: Viewport = {
@@ -27,7 +38,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${devanagari.variable} antialiased`}>{children}</body>
+      <body className={`${devanagari.variable} antialiased`}>
+        {children}
+        <PwaRegister />
+      </body>
     </html>
   );
 }
