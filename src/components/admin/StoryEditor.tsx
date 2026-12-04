@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import BulkImageUpload from "@/components/admin/BulkImageUpload";
 import FileUpload from "@/components/admin/FileUpload";
+import TextFileUpload from "@/components/admin/TextFileUpload";
 import { asset } from "@/lib/paths";
 import type { Story, StoryInput, StoryPage } from "@/lib/stories";
 import { useSegmentPlayer } from "@/lib/useSegmentPlayer";
@@ -59,19 +60,65 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
 
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
+  const [dragTextKey, setDragTextKey] = useState<number | null>(null);
+  const [dragTextOver, setDragTextOver] = useState<number | null>(null);
+  const [textMsg, setTextMsg] = useState<string | null>(null);
   const endDrag = () => {
     setDragFrom(null);
     setDragOver(null);
+    setDragTextKey(null);
+    setDragTextOver(null);
   };
 
   const addImagePages = (images: string[]) => {
     if (!images.length) return;
-    setPages((ps) => [
-      ...ps.filter((p) => !isBlank(p)),
-      ...images.map((image) => ({ ...blankPage(), image })),
-    ]);
+    setPages((ps) => {
+      const next = [...ps];
+      let img = 0;
+      for (let i = 0; i < next.length && img < images.length; i++) {
+        if (!next[i].image) next[i] = { ...next[i], image: images[img++] };
+      }
+      const kept = next.filter((p) => !isBlank(p));
+      for (; img < images.length; img++) {
+        kept.push({ ...blankPage(), image: images[img] });
+      }
+      return kept;
+    });
     setCover((c) => c ?? images[0]);
   };
+
+  const applyTextBlocks = (blocks: string[]) => {
+    const oldCount = pages.length;
+    setPages((ps) => {
+      const next = ps.map((p, i) =>
+        i < blocks.length ? { ...p, sanskrit: blocks[i] } : p,
+      );
+      for (let i = ps.length; i < blocks.length; i++) {
+        next.push({ ...blankPage(), sanskrit: blocks[i] });
+      }
+      return next;
+    });
+    const extra = blocks.length - oldCount;
+    setTextMsg(
+      `Applied ${blocks.length} text block${blocks.length === 1 ? "" : "s"} to pages 1–${Math.max(oldCount, blocks.length)}` +
+        (extra > 0 ? ` (+${extra} new page${extra === 1 ? "" : "s"})` : "") +
+        ". Drag ⇅ on a Sanskrit field to swap text between pages.",
+    );
+  };
+
+  const swapSanskrit = (a: number, b: number) =>
+    setPages((ps) => {
+      const pa = ps.find((p) => p.key === a);
+      const pb = ps.find((p) => p.key === b);
+      if (!pa || !pb) return ps;
+      return ps.map((p) =>
+        p.key === a
+          ? { ...p, sanskrit: pb.sanskrit }
+          : p.key === b
+            ? { ...p, sanskrit: pa.sanskrit }
+            : p,
+      );
+    });
 
   const mark = (key: number, field: "audioStart" | "audioEnd") => {
     const t = audioRef.current?.currentTime;
@@ -202,6 +249,8 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
           {pages.length > 1 && <span className="text-xs text-[#888]">Drag ⠿ or use Move up / Move down to reorder.</span>}
         </div>
         <BulkImageUpload onUploaded={addImagePages} />
+        <TextFileUpload onParsed={applyTextBlocks} />
+        {textMsg && <p className="text-sm text-[#137333]">{textMsg}</p>}
         {pages.map((p, i) => (
           <div
             key={p.key}
@@ -243,16 +292,54 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
               <FileUpload kind="image" label="Image *" value={p.image} onChange={(image) => updatePage(p.key, { image })} />
             </div>
             <div className="space-y-3">
-              <label className="block">
-                <span className="text-sm font-medium">Sanskrit text *</span>
-                <textarea
-                  value={p.sanskrit}
-                  onChange={(e) => updatePage(p.key, { sanskrit: e.target.value })}
-                  rows={2}
-                  lang="sa"
-                  className={`${input} text-lg`}
-                />
-              </label>
+              <div
+                onDragOver={(e) => {
+                  if (dragTextKey === null || dragTextKey === p.key) return;
+                  e.preventDefault();
+                  setDragTextOver(p.key);
+                }}
+                onDragLeave={() =>
+                  setDragTextOver((k) => (k === p.key ? null : k))
+                }
+                onDrop={(e) => {
+                  if (dragTextKey === null || dragTextKey === p.key) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  swapSanskrit(dragTextKey, p.key);
+                  endDrag();
+                }}
+                className={`rounded-lg ${
+                  dragTextOver === p.key ? "ring-2 ring-[#e58b43]/60" : ""
+                }`}
+              >
+                <label className="block">
+                  <span className="flex items-center justify-between text-sm font-medium">
+                    <span>Sanskrit text *</span>
+                    <span
+                      draggable
+                      onDragStart={(e) => {
+                        setDragTextKey(p.key);
+                        e.dataTransfer.effectAllowed = "move";
+                        e.dataTransfer.setData("text/plain", "sanskrit");
+                      }}
+                      onDragEnd={endDrag}
+                      title="Drag onto another page's Sanskrit text to swap them"
+                      className="cursor-grab select-none rounded px-1 text-xs font-normal text-[#999] hover:bg-[#f5efe6] active:cursor-grabbing"
+                    >
+                      ⇅ drag to swap
+                    </span>
+                  </span>
+                  <textarea
+                    value={p.sanskrit}
+                    onChange={(e) =>
+                      updatePage(p.key, { sanskrit: e.target.value })
+                    }
+                    rows={2}
+                    lang="sa"
+                    className={`${input} text-lg`}
+                  />
+                </label>
+              </div>
               <label className="block">
                 <span className="text-sm font-medium">Translation</span>
                 <textarea
