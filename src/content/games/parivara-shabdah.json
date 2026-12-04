@@ -1,0 +1,18 @@
+{
+  "slug": "parivara-shabdah",
+  "section": "खेलाः (Games)",
+  "title": "शब्दखेलः",
+  "description": "Flip the cards and learn Sanskrit words.",
+  "cover": "/games/shabdah-khela/crow-village.jpg",
+  "level": 1,
+  "cards": [
+    { "image": "/games/shabdah-khela/crow-pot.jpg", "text": "काकः" },
+    { "image": "/games/shabdah-khela/crow-village.jpg", "text": "ग्रामः" },
+    { "image": "/games/shabdah-khela/boy-pointing.jpg", "text": "अहम्" },
+    { "image": "/games/shabdah-khela/school-boy.jpg", "text": "विद्यालयः" },
+    { "image": "/stories/mama-parivarah/Family_portrait_inside_cozy_home_b05418a4.jpg", "text": "परिवारः" },
+    { "image": "/stories/mama-parivarah/Man_smiling_indoors_22759ca1.jpg", "text": "पिता" },
+    { "image": "/stories/mama-parivarah/Woman_smiling_in_kitchen_8e670cef.jpg", "text": "माता" },
+    { "image": "/stories/mama-parivarah/Boy_waving_in_room_5aa231c9.jpg", "text": "भ्राता" }
+  ]
+}

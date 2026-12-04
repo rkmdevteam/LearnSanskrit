@@ -1,10 +1,24 @@
 import Link from "next/link";
 import { asset } from "@/lib/paths";
-import type { StorySummary } from "@/lib/stories";
 
-export default function StoryCard({ story }: { story: StorySummary }) {
+export type CardStory = {
+  id: number;
+  slug: string;
+  title: string;
+  cover: string;
+  level: number;
+  audio?: string | null;
+};
+
+export default function StoryCard({
+  story,
+  hrefPrefix = "/stories",
+}: {
+  story: CardStory;
+  hrefPrefix?: string;
+}) {
   return (
-    <Link href={`/stories/${story.slug}`} className="story-card">
+    <Link href={`${hrefPrefix}/${story.slug}`} className="story-card">
       <span className="story-card-cover">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img

@@ -5,6 +5,7 @@ import ReadAgainRow from "@/components/ReadAgainRow";
 import SectionRow from "@/components/SectionRow";
 import StarPill from "@/components/StarPill";
 import { asset } from "@/lib/paths";
+import { listGames } from "@/lib/games";
 import { listStories, type StorySummary } from "@/lib/stories";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,14 @@ export default function Home() {
     bySection.set(story.section, [
       ...(bySection.get(story.section) ?? []),
       story,
+    ]);
+  }
+  const games = listGames({ visibleOnly: true });
+  const gamesBySection = new Map<string, typeof games>();
+  for (const game of games) {
+    gamesBySection.set(game.section, [
+      ...(gamesBySection.get(game.section) ?? []),
+      game,
     ]);
   }
   const hero = stories[0];
@@ -54,6 +63,14 @@ export default function Home() {
               key={section}
               title={section}
               stories={sectionStories}
+            />
+          ))}
+          {Array.from(gamesBySection).map(([section, sectionGames]) => (
+            <SectionRow
+              key={section}
+              title={section}
+              stories={sectionGames}
+              hrefPrefix="/games"
             />
           ))}
         </div>

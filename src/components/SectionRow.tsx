@@ -1,14 +1,15 @@
 import Carousel from "@/components/Carousel";
-import StoryCard from "@/components/StoryCard";
+import StoryCard, { type CardStory } from "@/components/StoryCard";
 import { sectionIcon } from "@/lib/sectionMeta";
-import type { StorySummary } from "@/lib/stories";
 
 export default function SectionRow({
   title,
   stories,
+  hrefPrefix = "/stories",
 }: {
   title: string;
-  stories: StorySummary[];
+  stories: CardStory[];
+  hrefPrefix?: string;
 }) {
   return (
     <section className="section-row">
@@ -20,7 +21,7 @@ export default function SectionRow({
       </h2>
       <Carousel>
         {stories.map((story) => (
-          <StoryCard key={story.id} story={story} />
+          <StoryCard key={story.id} story={story} hrefPrefix={hrefPrefix} />
         ))}
       </Carousel>
     </section>

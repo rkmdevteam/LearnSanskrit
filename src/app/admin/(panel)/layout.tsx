@@ -10,10 +10,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             LearnSanskrit Admin
           </Link>
           <Link href="/admin" className="text-[#555] hover:text-black">
-            Dashboard
+            Stories
+          </Link>
+          <Link href="/admin/games" className="text-[#555] hover:text-black">
+            Games
           </Link>
           <Link href="/admin/stories/new" className="text-[#555] hover:text-black">
             New story
+          </Link>
+          <Link href="/admin/games/new" className="text-[#555] hover:text-black">
+            New game
           </Link>
           <Link href="/" className="text-[#555] hover:text-black">
             View site

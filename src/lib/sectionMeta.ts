@@ -1,4 +1,5 @@
 const SECTION_ICONS: [RegExp, string][] = [
+  [/game|खेल|क्रीडा/i, "🎮"],
   [/परिवार|family/i, "👨‍👩‍👧"],
   [/funny|हास्य|मज़ेदार/i, "😄"],
   [/math|science|गणित|विज्ञान/i, "🔢"],

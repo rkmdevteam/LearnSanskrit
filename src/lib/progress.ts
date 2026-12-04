@@ -4,6 +4,8 @@ const STARS_KEY = "ls:stars";
 const PAGES_KEY = "ls:read-pages";
 const DONE_KEY = "ls:finished";
 const READ_KEY = "ls:recently-read";
+const PAIRS_KEY = "ls:matched-pairs";
+const GAMES_KEY = "ls:finished-games";
 
 export const PROGRESS_EVENT = "ls:progress";
 
@@ -57,5 +59,24 @@ export function markStoryFinished(slug: string) {
   if (done.has(slug)) return;
   done.add(slug);
   write(DONE_KEY, Array.from(done));
+  addStars(5);
+}
+
+/** +1 star the first time each pair is matched in a game. */
+export function markPairMatched(gameSlug: string, pair: number) {
+  const pairs = new Set(read<string[]>(PAIRS_KEY, []));
+  const key = `${gameSlug}:${pair}`;
+  if (pairs.has(key)) return;
+  pairs.add(key);
+  write(PAIRS_KEY, Array.from(pairs));
+  addStars(1);
+}
+
+/** +5 stars the first time a memory game is completed. */
+export function markGameFinished(gameSlug: string) {
+  const done = new Set(read<string[]>(GAMES_KEY, []));
+  if (done.has(gameSlug)) return;
+  done.add(gameSlug);
+  write(GAMES_KEY, Array.from(done));
   addStars(5);
 }
