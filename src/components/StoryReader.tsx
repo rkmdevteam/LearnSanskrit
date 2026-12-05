@@ -6,6 +6,7 @@ import Mascot from "@/components/Mascot";
 import StarPill from "@/components/StarPill";
 import { asset } from "@/lib/paths";
 import { markPageRead, markStoryFinished } from "@/lib/progress";
+import { playSound } from "@/lib/sounds";
 import type { Story } from "@/lib/stories";
 import { useSegmentPlayer } from "@/lib/useSegmentPlayer";
 
@@ -13,6 +14,7 @@ export default function StoryReader({ story }: { story: Story }) {
   const storyRef = useRef<HTMLElement>(null);
   const pageRefs = useRef<(HTMLElement | null)[]>([]);
   const currentRef = useRef(0);
+  const lastSoundPageRef = useRef(0);
   const audioRef = useRef<HTMLAudioElement>(null);
   const { play, stop, playingKey } = useSegmentPlayer(audioRef);
   const [current, setCurrent] = useState(0);
@@ -22,8 +24,14 @@ export default function StoryReader({ story }: { story: Story }) {
   useEffect(() => stop(), [current, stop]);
 
   useEffect(() => {
-    markPageRead(story.slug, current);
-    if (current === total - 1) markStoryFinished(story.slug);
+    if (current !== lastSoundPageRef.current) {
+      playSound("page-turn");
+      lastSoundPageRef.current = current;
+    }
+    if (markPageRead(story.slug, current)) playSound("page-star");
+    if (current === total - 1 && markStoryFinished(story.slug)) {
+      playSound("story-complete");
+    }
   }, [current, story.slug, total]);
 
   const goToPage = useCallback(
@@ -197,11 +205,15 @@ export default function StoryReader({ story }: { story: Story }) {
           type="button"
           className="play-fab"
           aria-label={playingKey === current ? "Stop audio" : "Listen"}
-          onClick={() =>
-            playingKey === current
-              ? stop()
-              : play(currentPage.audioStart!, currentPage.audioEnd!, current)
-          }
+          onClick={() => {
+            if (playingKey === current) {
+              stop();
+              playSound("stop");
+            } else {
+              play(currentPage.audioStart!, currentPage.audioEnd!, current);
+              playSound("play");
+            }
+          }}
         >
           {playingKey === current ? "■" : "▶"}
         </button>

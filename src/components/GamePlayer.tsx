@@ -6,6 +6,7 @@ import Mascot from "@/components/Mascot";
 import StarPill from "@/components/StarPill";
 import { asset } from "@/lib/paths";
 import { markGameFinished, markPairMatched } from "@/lib/progress";
+import { playSound } from "@/lib/sounds";
 import type { Game } from "@/lib/games";
 
 type Mode = "flash" | "memory";
@@ -47,7 +48,7 @@ export default function GamePlayer({ game }: { game: Game }) {
     (mode === "memory" ? matched.size : flipped.size) / Math.max(total, 1);
 
   useEffect(() => {
-    if (won) markGameFinished(game.slug);
+    if (won && markGameFinished(game.slug)) playSound("level-up");
   }, [won, game.slug]);
 
   const flipFlash = (i: number) =>
@@ -67,7 +68,7 @@ export default function GamePlayer({ game }: { game: Game }) {
     const [a, b] = next.map((x) => deck[x]);
     if (a.cardIdx === b.cardIdx && a.kind !== b.kind) {
       setMatched((s) => new Set(s).add(a.cardIdx));
-      markPairMatched(game.slug, a.cardIdx);
+      if (markPairMatched(game.slug, a.cardIdx)) playSound("star-earn");
       setOpen([]);
     } else {
       setLock(true);
