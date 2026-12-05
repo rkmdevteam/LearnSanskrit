@@ -3,7 +3,6 @@
 import { asset } from "@/lib/paths";
 
 export type SoundName =
-  | "page-turn"
   | "play"
   | "stop"
   | "page-star"
