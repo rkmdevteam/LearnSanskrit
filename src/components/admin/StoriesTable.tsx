@@ -130,8 +130,17 @@ export default function StoriesTable({
                       className="h-10 w-12 rounded object-cover"
                     />
                     <div>
-                      <div className="font-semibold" lang="sa">
+                      <div className="flex items-center gap-2 font-semibold" lang="sa">
                         {s.title}
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                            s.language === "en"
+                              ? "bg-blue-100 text-blue-700"
+                              : "bg-green-100 text-green-700"
+                          }`}
+                        >
+                          {s.language === "en" ? "EN" : "SA"}
+                        </span>
                       </div>
                       <div className="max-w-xs truncate text-xs text-[#888]">{s.description}</div>
                     </div>

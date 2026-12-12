@@ -6,7 +6,12 @@ import BulkImageUpload from "@/components/admin/BulkImageUpload";
 import FileUpload from "@/components/admin/FileUpload";
 import TextFileUpload from "@/components/admin/TextFileUpload";
 import { asset } from "@/lib/paths";
-import type { Story, StoryInput, StoryPage } from "@/lib/stories";
+import type {
+  Story,
+  StoryInput,
+  StoryLanguage,
+  StoryPage,
+} from "@/lib/stories";
 import { useSegmentPlayer } from "@/lib/useSegmentPlayer";
 
 type EditablePage = Omit<StoryPage, "image"> & { key: number; image: string | null };
@@ -16,13 +21,13 @@ const blankPage = (): EditablePage => ({
   key: nextKey++,
   image: null,
   sanskrit: "",
-  translation: "",
+  english: "",
   audioStart: null,
   audioEnd: null,
 });
 
 const isBlank = (p: EditablePage) =>
-  !p.image && !p.sanskrit.trim() && !p.translation.trim() && p.audioStart === null && p.audioEnd === null;
+  !p.image && !p.sanskrit.trim() && !p.english.trim() && p.audioStart === null && p.audioEnd === null;
 
 const round = (n: number) => Math.round(n * 10) / 10;
 const input = "w-full rounded-lg border border-[#ddd] bg-white px-3 py-2";
@@ -37,6 +42,7 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
   const [slug, setSlug] = useState(story?.slug ?? "");
   const [description, setDescription] = useState(story?.description ?? "");
   const [level, setLevel] = useState(story?.level ?? 1);
+  const [language, setLanguage] = useState<StoryLanguage>(story?.language ?? "sa");
   const [cover, setCover] = useState<string | null>(story?.cover ?? null);
   const [audio, setAudio] = useState<string | null>(story?.audio ?? null);
   const [visible, setVisible] = useState(story?.visible ?? false);
@@ -87,14 +93,19 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
     setCover((c) => c ?? images[0]);
   };
 
+  // The "primary" text field depends on the story language: Sanskrit stories
+  // lead with `sanskrit`, English stories with `english`.
+  const textField = language === "en" ? "english" : "sanskrit";
+  const textFieldLabel = language === "en" ? "English" : "Sanskrit";
+
   const applyTextBlocks = (blocks: string[]) => {
     const oldCount = pages.length;
     setPages((ps) => {
       const next = ps.map((p, i) =>
-        i < blocks.length ? { ...p, sanskrit: blocks[i] } : p,
+        i < blocks.length ? { ...p, [textField]: blocks[i] } : p,
       );
       for (let i = ps.length; i < blocks.length; i++) {
-        next.push({ ...blankPage(), sanskrit: blocks[i] });
+        next.push({ ...blankPage(), [textField]: blocks[i] });
       }
       return next;
     });
@@ -102,20 +113,22 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
     setTextMsg(
       `Applied ${blocks.length} text block${blocks.length === 1 ? "" : "s"} to pages 1–${Math.max(oldCount, blocks.length)}` +
         (extra > 0 ? ` (+${extra} new page${extra === 1 ? "" : "s"})` : "") +
-        ". Drag ⇅ on a Sanskrit field to swap text between pages.",
+        ". Drag ⇅ on a " +
+        textFieldLabel +
+        " field to swap text between pages.",
     );
   };
 
-  const swapSanskrit = (a: number, b: number) =>
+  const swapText = (a: number, b: number) =>
     setPages((ps) => {
       const pa = ps.find((p) => p.key === a);
       const pb = ps.find((p) => p.key === b);
       if (!pa || !pb) return ps;
       return ps.map((p) =>
         p.key === a
-          ? { ...p, sanskrit: pb.sanskrit }
+          ? { ...p, [textField]: pb[textField] }
           : p.key === b
-            ? { ...p, sanskrit: pa.sanskrit }
+            ? { ...p, [textField]: pa[textField] }
             : p,
       );
     });
@@ -137,13 +150,14 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
       title,
       description,
       level,
+      language,
       cover: cover ?? "",
       audio,
       visible,
       pages: pages.map((p) => ({
         image: p.image ?? "",
         sanskrit: p.sanskrit,
-        translation: p.translation,
+        english: p.english,
         audioStart: audio ? p.audioStart : null,
         audioEnd: audio ? p.audioEnd : null,
       })),
@@ -184,7 +198,7 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
               className={input}
             />
           </label>
-          <label className="block w-20">
+          <label className="block w-28">
             <span className="text-sm font-medium">Level</span>
             <input
               type="number"
@@ -194,6 +208,17 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
               onChange={(e) => setLevel(Number(e.target.value))}
               className={input}
             />
+          </label>
+          <label className="block w-36">
+            <span className="text-sm font-medium">Language</span>
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as StoryLanguage)}
+              className={input}
+            >
+              <option value="sa">Sanskrit</option>
+              <option value="en">English</option>
+            </select>
           </label>
         </div>
         <label className="block">
@@ -305,7 +330,7 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
                   if (dragTextKey === null || dragTextKey === p.key) return;
                   e.preventDefault();
                   e.stopPropagation();
-                  swapSanskrit(dragTextKey, p.key);
+                  swapText(dragTextKey, p.key);
                   endDrag();
                 }}
                 className={`rounded-lg ${
@@ -314,38 +339,49 @@ export default function StoryEditor({ story, sections }: { story?: Story; sectio
               >
                 <label className="block">
                   <span className="flex items-center justify-between text-sm font-medium">
-                    <span>Sanskrit text *</span>
+                    <span>
+                      {textFieldLabel} text *
+                      {language === "en" ? " (shown large)" : ""}
+                    </span>
                     <span
                       draggable
                       onDragStart={(e) => {
                         setDragTextKey(p.key);
                         e.dataTransfer.effectAllowed = "move";
-                        e.dataTransfer.setData("text/plain", "sanskrit");
+                        e.dataTransfer.setData("text/plain", "text");
                       }}
                       onDragEnd={endDrag}
-                      title="Drag onto another page's Sanskrit text to swap them"
+                      title={`Drag onto another page's ${textFieldLabel} text to swap them`}
                       className="cursor-grab select-none rounded px-1 text-xs font-normal text-[#999] hover:bg-[#f5efe6] active:cursor-grabbing"
                     >
                       ⇅ drag to swap
                     </span>
                   </span>
                   <textarea
-                    value={p.sanskrit}
+                    value={p[textField]}
                     onChange={(e) =>
-                      updatePage(p.key, { sanskrit: e.target.value })
+                      updatePage(p.key, { [textField]: e.target.value })
                     }
                     rows={2}
-                    lang="sa"
+                    lang={language === "en" ? "en" : "sa"}
                     className={`${input} text-lg`}
                   />
                 </label>
               </div>
               <label className="block">
-                <span className="text-sm font-medium">Translation</span>
+                <span className="text-sm font-medium">
+                  {language === "en" ? "Sanskrit text (optional)" : "English text (optional)"}
+                </span>
                 <textarea
-                  value={p.translation}
-                  onChange={(e) => updatePage(p.key, { translation: e.target.value })}
+                  value={p[language === "en" ? "sanskrit" : "english"]}
+                  onChange={(e) =>
+                    updatePage(p.key, {
+                      [language === "en" ? "sanskrit" : "english"]:
+                        e.target.value,
+                    })
+                  }
                   rows={2}
+                  lang={language === "en" ? "sa" : "en"}
                   className={input}
                 />
               </label>

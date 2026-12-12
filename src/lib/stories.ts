@@ -1,9 +1,11 @@
 import { getDb } from "@/lib/db";
 
+export type StoryLanguage = "sa" | "en";
+
 export type StoryPage = {
   image: string;
   sanskrit: string;
-  translation: string;
+  english: string;
   audioStart: number | null;
   audioEnd: number | null;
 };
@@ -17,6 +19,7 @@ export type StorySummary = {
   cover: string;
   audio: string | null;
   level: number;
+  language: StoryLanguage;
   visible: boolean;
   pageCount: number;
   updatedAt: string;
@@ -32,6 +35,7 @@ export type StoryInput = {
   cover: string;
   audio: string | null;
   level: number;
+  language?: StoryLanguage;
   visible: boolean;
   pages: StoryPage[];
 };
@@ -40,7 +44,7 @@ type StoryRow = Omit<StorySummary, "visible"> & { visible: number };
 
 const SUMMARY_SQL = `
   SELECT s.id, s.slug, s.section, s.title, s.description, s.cover, s.audio,
-         s.level, s.visible, s.updated_at AS updatedAt,
+         s.level, s.language, s.visible, s.updated_at AS updatedAt,
          (SELECT COUNT(*) FROM pages p WHERE p.story_id = s.id) AS pageCount
   FROM stories s`;
 
@@ -70,7 +74,9 @@ function withPages(row: StoryRow | undefined): Story | undefined {
   if (!row) return undefined;
   const pages = getDb()
     .prepare(
-      `SELECT image, sanskrit, translation, audio_start AS audioStart, audio_end AS audioEnd
+      `SELECT image, sanskrit,
+              COALESCE(NULLIF(english, ''), NULLIF(translation, ''), '') AS english,
+              audio_start AS audioStart, audio_end AS audioEnd
        FROM pages WHERE story_id = ? ORDER BY position`,
     )
     .all(row.id) as StoryPage[];
@@ -117,11 +123,14 @@ export function validateStory(input: StoryInput): string | null {
     return "URL name may only use a-z, 0-9 and dashes";
   }
   if (!input.pages?.length) return "Add at least one page";
+  const language = input.language ?? "sa";
   for (let i = 0; i < input.pages.length; i++) {
     const p = input.pages[i];
     const n = i + 1;
     if (!p.image) return `Page ${n}: image is required`;
-    if (!p.sanskrit?.trim()) return `Page ${n}: Sanskrit text is required`;
+    if (language === "en" ? !p.english?.trim() : !p.sanskrit?.trim()) {
+      return `Page ${n}: ${language === "en" ? "English" : "Sanskrit"} text is required`;
+    }
     const hasStart = p.audioStart !== null && p.audioStart !== undefined;
     const hasEnd = p.audioEnd !== null && p.audioEnd !== undefined;
     if (hasStart !== hasEnd) return `Page ${n}: set both audio start and end`;
@@ -142,20 +151,22 @@ function savePages(storyId: number, pages: StoryPage[]) {
   const db = getDb();
   db.prepare("DELETE FROM pages WHERE story_id = ?").run(storyId);
   const insert = db.prepare(
-    `INSERT INTO pages (story_id, position, image, sanskrit, translation, audio_start, audio_end)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO pages (story_id, position, image, sanskrit, english, translation, audio_start, audio_end)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   );
-  pages.forEach((p, i) =>
+  pages.forEach((p, i) => {
+    const english = p.english?.trim() ?? "";
     insert.run(
       storyId,
       i,
       p.image,
       p.sanskrit.trim(),
-      p.translation?.trim() ?? "",
+      english,
+      english,
       p.audioStart ?? null,
       p.audioEnd ?? null,
-    ),
-  );
+    );
+  });
 }
 
 function uniqueSlug(base: string, excludeId?: number): string {
@@ -174,8 +185,8 @@ export function createStory(input: StoryInput): number {
   return db.transaction(() => {
     const { lastInsertRowid } = db
       .prepare(
-        `INSERT INTO stories (slug, section, title, description, cover, audio, level, visible)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO stories (slug, section, title, description, cover, audio, level, language, visible)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         `tmp-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -185,6 +196,7 @@ export function createStory(input: StoryInput): number {
         input.cover,
         input.audio,
         input.level ?? 1,
+        input.language ?? "sa",
         input.visible ? 1 : 0,
       );
     const id = Number(lastInsertRowid);
@@ -201,7 +213,7 @@ export function updateStory(id: number, input: StoryInput): void {
     const slug = uniqueSlug(input.slug || slugify(input.title) || `story-${id}`, id);
     db.prepare(
       `UPDATE stories SET slug = ?, section = ?, title = ?, description = ?, cover = ?,
-         audio = ?, level = ?, visible = ?, updated_at = datetime('now') WHERE id = ?`,
+         audio = ?, level = ?, language = ?, visible = ?, updated_at = datetime('now') WHERE id = ?`,
     ).run(
       slug,
       input.section.trim(),
@@ -210,6 +222,7 @@ export function updateStory(id: number, input: StoryInput): void {
       input.cover,
       input.audio,
       input.level ?? 1,
+      input.language ?? "sa",
       input.visible ? 1 : 0,
       id,
     );

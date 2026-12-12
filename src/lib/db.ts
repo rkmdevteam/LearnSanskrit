@@ -63,6 +63,7 @@ type SeedStory = {
   cover: string;
   audio?: string;
   level?: number;
+  language?: "sa" | "en";
   pages: {
     image: string;
     sanskrit: string;
@@ -75,8 +76,8 @@ type SeedStory = {
 function seed(db: Database.Database) {
   if (!fs.existsSync(SEED_DIR)) return;
   const insertStory = db.prepare(
-    `INSERT INTO stories (slug, section, title, description, cover, audio, level, visible)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+    `INSERT INTO stories (slug, section, title, description, cover, audio, level, language, visible)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
   );
   const insertPage = db.prepare(
     `INSERT INTO pages (story_id, position, image, sanskrit, translation, audio_start, audio_end)
@@ -95,6 +96,7 @@ function seed(db: Database.Database) {
       s.cover,
       s.audio ?? null,
       s.level ?? 1,
+      s.language ?? "sa",
     );
     s.pages.forEach((p, i) =>
       insertPage.run(
@@ -160,6 +162,15 @@ function open(): Database.Database {
   }[];
   if (!cols.some((c) => c.name === "level")) {
     db.exec("ALTER TABLE stories ADD COLUMN level INTEGER NOT NULL DEFAULT 1");
+  }
+  if (!cols.some((c) => c.name === "language")) {
+    db.exec("ALTER TABLE stories ADD COLUMN language TEXT NOT NULL DEFAULT 'sa'");
+  }
+  const pageCols = db.prepare("PRAGMA table_info(pages)").all() as {
+    name: string;
+  }[];
+  if (!pageCols.some((c) => c.name === "english")) {
+    db.exec("ALTER TABLE pages ADD COLUMN english TEXT NOT NULL DEFAULT ''");
   }
   const { n } = db.prepare("SELECT COUNT(*) AS n FROM stories").get() as {
     n: number;

@@ -7,6 +7,7 @@ export type CardStory = {
   title: string;
   cover: string;
   level: number;
+  language?: "sa" | "en";
   audio?: string | null;
 };
 
@@ -29,7 +30,10 @@ export default function StoryCard({
         {story.audio && <span className="audio-badge">🔊</span>}
         <span className="level-badge">{story.level}</span>
       </span>
-      <span className="story-card-title" lang="sa">
+      <span
+        className="story-card-title"
+        lang={story.language === "en" ? "en" : "sa"}
+      >
         {story.title}
       </span>
     </Link>
